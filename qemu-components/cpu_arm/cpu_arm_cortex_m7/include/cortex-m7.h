@@ -10,6 +10,8 @@
 
 #include <string>
 
+#include <tlm_utils/simple_target_socket.h>
+#include <tlm_utils/simple_initiator_socket.h>
 #include <libqemu-cxx/target/aarch64.h>
 
 #include <module_factory_registery.h>
@@ -19,7 +21,36 @@
 
 class cpu_arm_cortexM7 : public QemuCpuArm
 {
+private:
+    tlm_utils::simple_target_socket<cpu_arm_cortexM7, DEFAULT_TLM_BUSWIDTH> tsocket{"tsocket"};
+    tlm_utils::simple_initiator_socket<cpu_arm_cortexM7, DEFAULT_TLM_BUSWIDTH> isocket_to_nvic{"isocket_to_nvic"};
+
+    void b_transport(tlm::tlm_generic_payload& trans, sc_core::sc_time& delay)
+    {
+        auto addr = trans.get_address();
+        if (addr >= 0xe000e000 && addr < 0xe001000) {
+            trans.set_address(addr - 0xe000e000);
+            isocket_to_nvic->b_transport(trans, delay);
+        }
+        else {
+            socket->b_transport(trans, delay);
+        }
+    }
+    unsigned int transport_dbg(tlm::tlm_generic_payload& trans)
+    {
+        auto addr = trans.get_address();
+        if (addr >= 0xe000e000 && addr < 0xe001000) {
+            trans.set_address(addr - 0xe000e000);
+            return isocket_to_nvic->transport_dbg(trans);
+        }
+        else {
+            return socket->transport_dbg(trans);
+        }
+    }
+
 public:
+    tlm_utils::simple_initiator_socket<cpu_arm_cortexM7, DEFAULT_TLM_BUSWIDTH> socket{"socket"};
+
     cci::cci_param<bool> p_start_powered_off;
     nvic_armv7m m_nvic;
     cci::cci_param<uint64_t> p_init_nsvtor;
@@ -36,6 +67,10 @@ public:
                               "in powered-off state")
         , p_init_nsvtor("init_nsvtor", 0ull, "Reset vector base address")
     {
+        tsocket.register_b_transport(this, &cpu_arm_cortexM7::b_transport);
+        tsocket.register_transport_dbg(this, &cpu_arm_cortexM7::transport_dbg);
+        QemuCpuArm::socket.bind(tsocket);
+        isocket_to_nvic.bind(m_nvic.socket);
     }
 
     void before_end_of_elaboration() override
