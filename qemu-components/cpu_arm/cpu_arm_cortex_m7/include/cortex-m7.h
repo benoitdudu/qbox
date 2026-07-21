@@ -17,12 +17,34 @@
 #include <armv7m-nvic.h>
 #include <arm.h>
 
+class ArmV7m : public QemuDevice
+{
+public:
+    ArmV7m(const sc_core::sc_module_name& n, QemuInstance& inst)
+        : QemuDevice(n, inst, "armv7m")
+    {
+    }
+
+    bool before_end_of_elaboration_done{false};
+
+    void before_end_of_elaboration() override
+    {
+        if (before_end_of_elaboration_done) {
+            return;
+        }
+
+        QemuDevice::before_end_of_elaboration();
+        before_end_of_elaboration_done = true;
+    }
+};
+
 class cpu_arm_cortexM7 : public QemuCpuArm
 {
 public:
     cci::cci_param<bool> p_start_powered_off;
     nvic_armv7m m_nvic;
     cci::cci_param<uint64_t> p_init_nsvtor;
+    ArmV7m armv7m;
 
     cpu_arm_cortexM7(const sc_core::sc_module_name& name, sc_core::sc_object* o)
         : cpu_arm_cortexM7(name, *(dynamic_cast<QemuInstance*>(o)))
@@ -31,6 +53,7 @@ public:
     cpu_arm_cortexM7(sc_core::sc_module_name name, QemuInstance& inst)
         : QemuCpuArm(name, inst, "cortex-m7-arm")
         , m_nvic("nvic", inst)
+        , armv7m("armv7m", inst)
         , p_start_powered_off("start_powered_off", false,
                               "Start and reset the CPU "
                               "in powered-off state")
@@ -50,11 +73,17 @@ public:
 
         /* ensure the nvic is also created */
         m_nvic.before_end_of_elaboration();
+        armv7m.before_end_of_elaboration();
 
         /* setup cpu&nvic links so that we can realize both objects */
         qemu::Device nvic = m_nvic.get_qemu_dev();
         cpu.set_prop_link("nvic", nvic);
         nvic.set_prop_link("cpu", cpu);
+
+        qemu::Device amrv7 = armv7m.get_qemu_dev();
+        auto sys_mem = this->get_qemu_inst().get().get_system_memory();
+        amrv7.set_prop_link("memory", *sys_mem);
+        // we should add clocks here
     }
 };
 extern "C" void module_register();
