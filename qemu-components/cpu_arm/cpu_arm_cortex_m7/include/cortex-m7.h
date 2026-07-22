@@ -28,7 +28,7 @@ private:
     void b_transport(tlm::tlm_generic_payload& trans, sc_core::sc_time& delay)
     {
         auto addr = trans.get_address();
-        if (addr >= 0xe000e000 && addr < 0xe001000) {
+        if (addr >= 0xe000e000 && addr < 0xe0010000) {
             trans.set_address(addr - 0xe000e000);
             isocket_to_nvic->b_transport(trans, delay);
         }
@@ -39,7 +39,7 @@ private:
     unsigned int transport_dbg(tlm::tlm_generic_payload& trans)
     {
         auto addr = trans.get_address();
-        if (addr >= 0xe000e000 && addr < 0xe001000) {
+        if (addr >= 0xe000e000 && addr < 0xe0010000) {
             trans.set_address(addr - 0xe000e000);
             return isocket_to_nvic->transport_dbg(trans);
         }
