@@ -442,6 +442,7 @@ if(NOT WITHOUT_QEMU)
     add_subdirectory(qemu-components)
     add_subdirectory(platforms)
     add_subdirectory(examples/hello-qbox)
+    add_subdirectory(examples/cortex-m7)
 endif()
 
 add_subdirectory(systemc-components)

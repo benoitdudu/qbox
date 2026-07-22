@@ -1,4 +1,5 @@
 /build*/
+/examples/cortex-m7/build*/
 /examples/hello-qbox/build*/
 CMakeUserPresets.json
 /debug*/
