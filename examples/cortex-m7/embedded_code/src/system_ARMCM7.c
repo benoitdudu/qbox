@@ -40,7 +40,7 @@
  *---------------------------------------------------------------------------*/
 /* ToDo: Add here your necessary defines for device initialization
          following is an example for different system frequencies */
-#define SYSTEM_CLOCK    (25000000U)
+#define SYSTEM_CLOCK    (30000000U)
 
 
 /*---------------------------------------------------------------------------
